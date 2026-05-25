@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestão de Carteira</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:#0a0a0f;color:#e2e8f0;min-height:100vh}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:#1a1a2e}
+::-webkit-scrollbar-thumb{background:#2d2d4e;border-radius:2px}
+.layout{display:flex;height:100vh}
+.sidebar{width:200px;background:#0d0d14;border-right:1px solid #1a1a2e;padding:18px 10px;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.s-title{font-size:14px;font-weight:700;color:#e2e8f0;padding:0 14px 4px}
+.s-sub{font-size:11px;color:#475569;padding:0 14px 14px;border-bottom:1px solid #1a1a2e;margin-bottom:6px}
+.nb{background:none;border:none;color:#64748b;cursor:pointer;padding:8px 14px;border-radius:8px;font-family:inherit;font-size:13px;font-weight:500;transition:all .2s;display:flex;align-items:center;gap:7px;width:100%;text-align:left}
+.nb:hover{color:#e2e8f0;background:#1e1e2e}
+.nb.on{color:#e2e8f0;background:#1e1e2e;border-left:2px solid #6366f1}
+.s-foot{margin-top:auto;padding:12px 14px 0;border-top:1px solid #1a1a2e}
+.s-lbl{font-size:10px;color:#475569;margin-bottom:7px;text-transform:uppercase;letter-spacing:.5px}
+.nrow{display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;padding:2px 0}
+.main{flex:1;overflow:auto;padding:22px}
+.card{background:#111118;border:1px solid #1e1e2e;border-radius:12px}
+.sc{background:#111118;border:1px solid #1e1e2e;border-radius:12px;padding:18px}
+.slbl{font-size:10px;color:#64748b;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.sval{font-size:22px;font-weight:700;font-family:'DM Mono'}
+.ssub{font-size:11px;color:#475569;margin-top:3px}
+.g4{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px;margin-bottom:20px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.pb{height:6px;border-radius:3px;background:#1e1e2e;overflow:hidden}
+.pf{height:100%;border-radius:3px;transition:width .6s ease}
+.th{display:grid;padding:8px 14px;border-bottom:1px solid #1a1a2e;font-size:10px;color:#475569;text-transform:uppercase;letter-spacing:.5px}
+.tr{display:grid;padding:10px 14px;border-bottom:1px solid #1a1a2e;cursor:pointer;align-items:center;transition:background .15s}
+.tr:hover{background:#13131c}
+.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid transparent}
+.view{display:none}.view.on{display:block;animation:fi .25s ease}
+@keyframes fi{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;align-items:center;justify-content:center;padding:20px}
+.mo.open{display:flex}
+.md{background:#111118;border:1px solid #2d2d4e;border-radius:16px;width:100%;max-width:540px;max-height:85vh;overflow-y:auto}
+input,select{background:#111118;border:1px solid #1e1e2e;color:#e2e8f0;border-radius:8px;padding:8px 12px;font-family:inherit;font-size:13px;outline:none;transition:border-color .2s}
+input:focus,select:focus{border-color:#6366f1}
+.pt{font-size:22px;font-weight:700;color:#f1f5f9}
+.ps{font-size:13px;color:#64748b;margin-top:4px;margin-bottom:20px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin 1s linear infinite;display:inline-block}
+a{color:#6366f1;text-decoration:none}a:hover{text-decoration:underline}
+.er{background:#450a0a;border:1px solid #7f1d1d;border-radius:10px;padding:12px 16px;margin-bottom:18px;font-size:13px;color:#fca5a5;display:none}
+.ld{display:flex;align-items:center;justify-content:center;height:60vh;flex-direction:column;gap:14px;color:#475569}
+.sp{width:32px;height:32px;border:2px solid #1e1e2e;border-top:2px solid #6366f1;border-radius:50%;animation:spin 1s linear infinite}
+.br{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.bl{font-size:12px;color:#94a3b8;min-width:120px;flex-shrink:0}
+.dd{background:#0d0d14;border:1px solid #1a1a2e;border-radius:8px;padding:11px}
+.dl{font-size:10px;color:#64748b;margin-bottom:3px}
+.dv{font-size:13px;font-weight:600;color:#e2e8f0}
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="sidebar">
+    <div class="s-title">Carteira</div>
+    <div class="s-sub" id="lastUpd">—</div>
+    <button class="nb on" onclick="sv('dashboard',this)">▦ Dashboard</button>
+    <button class="nb" onclick="sv('carteira',this)">◎ Carteira</button>
+    <button class="nb" onclick="sv('diagnostico',this)">◈ Diagnóstico</button>
+    <button class="nb" onclick="sv('metas',this)">⟁ Metas</button>
+    <button class="nb" id="rfBtn" onclick="loadAll()" style="margin-top:8px">↻ Atualizar</button>
+    <div class="s-foot">
+      <div class="s-lbl">Base de Clientes</div>
+      <div id="niveisEl"></div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="er" id="erEl"></div>
+    <div class="ld" id="ldEl"><div class="sp"></div><div style="font-size:13px">Carregando planilha...</div></div>
+
+    <div class="view on" id="v-dashboard">
+      <div class="pt">Dashboard</div><div class="ps" id="dSub"></div>
+      <div class="g4" id="kpis"></div>
+      <div class="g2">
+        <div class="card" style="padding:20px"><div style="font-size:13px;font-weight:600;color:#94a3b8;margin-bottom:14px">Progresso das Metas</div><div id="metProg"></div></div>
+        <div class="card" style="padding:20px">
+          <div style="font-size:13px;font-weight:600;color:#94a3b8;margin-bottom:12px">Distribuição por Momento</div>
+          <div id="momEl"></div>
+          <div style="border-top:1px solid #1e1e2e;margin-top:12px;padding-top:12px">
+            <div style="font-size:13px;font-weight:600;color:#94a3b8;margin-bottom:10px">Risco de Churn</div>
+            <div id="churnREl"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="padding:13px 18px;border-bottom:1px solid #1a1a2e;display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:13px;font-weight:600;color:#94a3b8">Top Parceiros por MRR</span>
+          <button onclick="sv('carteira',document.querySelectorAll('.nb')[1])" style="background:none;border:none;color:#6366f1;cursor:pointer;font-size:12px;font-family:inherit">Ver todos →</button>
+        </div>
+        <div id="topEl"></div>
+      </div>
+    </div>
+
+    <div class="view" id="v-carteira">
+      <div class="pt">Carteira</div><div class="ps" id="cSub"></div>
+      <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+        <input id="srch" placeholder="Buscar nome ou ID..." oninput="rc()" style="flex:1 1 180px">
+        <select id="fNiv" onchange="rc()"><option value="">Todos os níveis</option></select>
+        <select id="fMom" onchange="rc()"><option value="">Todos os momentos</option></select>
+        <select id="fInt" onchange="rc()">
+          <option value="">Todos os status</option>
+          <option value="Sim">Entrevista feita</option>
+          <option value="Falta agendar">Falta agendar</option>
+          <option value="__sem">Sem entrevista</option>
+        </select>
+      </div>
+      <div class="card" style="overflow:hidden">
+        <div class="th" style="grid-template-columns:1fr 90px 82px 100px 52px 95px 72px 72px">
+          <span>Parceiro</span><span>Nível</span><span>Momento</span><span style="text-align:right">MRR</span><span style="text-align:right">Cli.</span><span>Churn</span><span>Entrev.</span><span>Potencial</span>
+        </div>
+        <div id="ctEl"></div>
+      </div>
+    </div>
+
+    <div class="view" id="v-diagnostico">
+      <div class="pt">Diagnóstico</div><div class="ps">Entrevistas, potencial e dificuldades da carteira</div>
+      <div class="g4" id="dkpis" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))"></div>
+      <div class="g2">
+        <div class="card" style="padding:20px"><div style="font-size:13px;font-weight:600;color:#94a3b8;margin-bottom:14px">Entrevista por Nível</div><div id="entNivEl"></div></div>
+        <div class="card" style="padding:20px"><div style="font-size:13px;font-weight:600;color:#94a3b8;margin-bottom:14px">Maiores Dificuldades</div><div id="difEl"></div></div>
+      </div>
+      <div class="card">
+        <div style="padding:13px 18px;border-bottom:1px solid #1a1a2e;display:flex;justify-content:space-between">
+          <span style="font-size:13px;font-weight:600;color:#94a3b8">Parceiros com Diagnóstico</span>
+          <span id="diagCnt" style="font-size:12px;color:#475569"></span>
+        </div>
+        <div class="th" style="grid-template-columns:1fr 88px 78px 78px 1fr 1fr">
+          <span>Parceiro</span><span>Entrevista</span><span>Potencial</span><span>Status</span><span>Dificuldade 1</span><span>Dificuldade 2</span>
+        </div>
+        <div id="dtEl"></div>
+      </div>
+    </div>
+
+    <div class="view" id="v-metas">
+      <div class="pt">Metas</div><div class="ps">NMRR, Churn e Engajamento</div>
+      <div class="g3" id="metCards"></div>
+      <div class="card" style="padding:20px;margin-bottom:16px" id="semCard"></div>
+      <div class="card" style="padding:20px;margin-bottom:16px" id="vendCard"></div>
+      <div class="card" style="padding:20px" id="churnCard"></div>
+    </div>
+  </div>
+</div>
+
+<div class="mo" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="md">
+    <div style="padding:17px 22px;border-bottom:1px solid #1e1e2e;display:flex;justify-content:space-between;align-items:flex-start">
+      <div><div id="mName" style="font-size:15px;font-weight:700;color:#f1f5f9"></div><div id="mSub" style="margin-top:4px"></div></div>
+      <button onclick="closeModal()" style="background:none;border:none;color:#64748b;cursor:pointer;font-size:18px;padding:4px">✕</button>
+    </div>
+    <div id="mBody" style="padding:17px 22px"></div>
+  </div>
+</div>
+
+<script>
+const SID = "1Fc6oKPV8lm3u6FU59ayiGG0vN4XHtoSMmvAZik0dLPc";
+const NC = {Associado:"#6366f1",Certificado:"#0ea5e9",Especialista:"#f59e0b",Referencia:"#10b981",Elite:"#ef4444"};
+const MC = {Entusiasmo:{c:"#10b981",b:"#064e3b"},Recuperação:{c:"#f59e0b",b:"#451a03"},Desenvolvimento:{c:"#0ea5e9",b:"#0c4a6e"},Decisão:{c:"#ef4444",b:"#450a0a"}};
+const CC = {"Sem Churn":"#10b981","Menos de 60d s/ Churn":"#f59e0b","Entre 60d e 90d s/ Churn":"#fb923c","Entre 90d e 120d s/ Churn":"#fb923c","Entre 120d e 180d s/ Churn":"#ef4444","Acima de 180d s/ Churn":"#dc2626"};
+const IC = {"Sim":"#10b981","Falta agendar":"#f59e0b"};
+const PC = {"High":"#10b981","Medium":"#f59e0b","Low":"#ef4444"};
+const DC = {"Engajamento":"#6366f1","Prospecção":"#0ea5e9","Operacional":"#f59e0b","Financeiro":"#ef4444","Produto":"#fb923c"};
+
+let partners=[], metas={nmrr:9991,churn:3500,engajamento:69};
+let vendas=[], churns=[], semanas=[];
+let nmrrReal=1960, churnTot=4463, wbTot=3003;
+
+const fBRL=v=>{const n=parseFloat(String(v||"0").replace(/[R$\s.]/g,"").replace(",","."))||0;return new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0}).format(n);};
+const cl=v=>parseFloat(String(v||"0").replace(/[R$\s.]/g,"").replace(",","."))||0;
+const pc=(v,t)=>(!t||t===0)?0:Math.round((v/t)*100);
+const pill=(lbl,map,sm=false)=>{
+  if(!lbl||lbl==="null"||lbl==="—")return`<span style="font-size:${sm?10:11}px;color:#475569">—</span>`;
+  const c=map?.[lbl];const sz=sm?10:11;
+  return`<span class="pill" style="font-size:${sz}px;background:${c?c+"22":"#1e1e2e"};color:${c||"#64748b"};border-color:${c?c+"44":"#2d2d4e"}">${lbl}</span>`;
+};
+const bar=(lbl,v,t,c)=>`<div class="br"><span class="bl">${lbl}</span><div class="pb" style="flex:1"><div class="pf" style="width:${pc(v,t)}%;background:${c}"></div></div><span style="font-size:12px;color:#64748b;width:28px;text-align:right">${v}</span></div>`;
+
+// Parse CSV with proper quoted field support
+function parseCSV(text){
+  const rows=[];let row=[],cell="",inQ=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i],n=text[i+1];
+    if(c==='"'){if(inQ&&n==='"'){cell+='"';i++;}else inQ=!inQ;}
+    else if(c===','&&!inQ){row.push(cell.trim());cell="";}
+    else if((c==='\n'||c==='\r')&&!inQ){if(c==='\r'&&n==='\n')i++;row.push(cell.trim());if(row.some(x=>x))rows.push(row);row=[];cell="";}
+    else cell+=c;
+  }
+  if(cell||row.length)row.push(cell.trim()),rows.push(row);
+  return rows;
+}
+
+async function fetchCSV(gid){
+  const PROXY="https://script.google.com/macros/s/AKfycbxOdFQYm5PS_5qlMMB1dsf6riXmrTVYs9pCBnu0g8l84y4X5s1nkmYvXuhZVHfUg2i4pQ/exec";
+  const url=`${PROXY}?gid=${gid}`;
+  const r=await fetch(url);
+  if(!r.ok)throw new Error(`Erro ao buscar dados: ${r.status}`);
+  return parseCSV(await r.text());
+}
+
+async function loadAll(){
+  document.getElementById("ldEl").style.display="flex";
+  document.getElementById("erEl").style.display="none";
+  const btn=document.getElementById("rfBtn");
+  btn.innerHTML='<span class="spin">↻</span> Carregando...';
+  try{
+    // GID 0 = primeira aba (Painel/New base - a planilha tem tudo numa aba)
+    // Vamos buscar as abas corretas pelos GIDs
+    // GID 625692884 = aba que o usuário linkou
+    const raw = await fetchCSV(625692884);
+    
+    // Encontra o header da tabela de parceiros (linha com "owner_name")
+    const hIdx = raw.findIndex(r=>r.includes("owner_name"));
+    if(hIdx>=0){
+      const H=raw[hIdx];
+      const gi=(row,h)=>{const i=H.indexOf(h);return i>=0?(row[i]||"").trim():"";};
+      const giLast=(row,h)=>{const all=H.map((x,i)=>x===h?i:-1).filter(i=>i>=0);return all.length>1?(row[all[all.length-1]]||"").trim():"";};
+      partners=raw.slice(hIdx+1).filter(r=>r[H.indexOf("Partner ID")]&&r[H.indexOf("Partner ID")].trim()&&r[H.indexOf("Partner ID")]!=="Partner ID").map(row=>({
+        id:gi(row,"Partner ID"),name:gi(row,"Parceiro"),nivel:gi(row,"Nível de parceria"),
+        momento:gi(row,"moment"),mrr:cl(gi(row,"MRR")),clientes:parseInt(gi(row,"Clientes"))||0,
+        churnBehavior:gi(row,"Comportamento de Churn"),compraBehavior:gi(row,"Comportamento de Compra"),
+        ultimaAtividade:gi(row,"Última atividade"),renovacao:gi(row,"Data de Renovação"),
+        previsaoChurn:gi(row,"previsao_churn"),email:gi(row,"E-mail"),sfLink:gi(row,"Link SF"),
+        mrrRec:cl(gi(row,"MRR Rec")),clientesRec:parseInt(gi(row,"Clientes Rec"))||0,
+        ticket:cl(gi(row,"Ticket Lote")),pontos:gi(row,"Pontos - Novo Programa"),
+        cobertura:gi(row,"Cobertura de Carteira")==="true",
+        interview:gi(row,"Interview"),status:gi(row,"Status"),
+        potencialParceiro:gi(row,"Potencial Parceiro"),
+        dificuldade1:gi(row,"Maior Dificuldade"),
+        dificuldade2:giLast(row,"Maior Dificuldade"),
+      }));
+    }
+
+    // Metas da planilha
+    raw.forEach(row=>{
+      if(row[0]==="NMRR"&&row[1]) metas.nmrr=cl(row[1]);
+      if(row[0]==="CHURN"&&row[1]) metas.churn=Math.abs(cl(row[1]));
+      if(row[0]==="Engajamento"&&row[1]) metas.engajamento=parseInt(row[1])||0;
+    });
+
+    // Semanas NMRR
+    semanas=raw.filter(r=>r[0]&&r[0].startsWith("Semana")).map(r=>({semana:r[0].trim(),peso:r[1]||"",meta:cl(r[2]),realizado:cl(r[3])}));
+
+    // Vendas (linhas com "Fechado ganho")
+    const vIdx=raw.findIndex(r=>r.includes("Fechado ganho")||r.includes("Status"));
+    vendas=raw.filter(r=>r.includes("Fechado ganho")).map(r=>{
+      // Detect col positions from row content
+      return{data:r[1]||r[0]||"",id:r[2]||"",licencas:r[3]||"",origem:(r[5]||"").trim(),realizado:cl(r[10]||r[9]||"0")};
+    });
+    nmrrReal=vendas.reduce((s,v)=>s+v.realizado,0);
+
+    // Churn events
+    const cHIdx=raw.findIndex(r=>r.includes("ID Parceiro"));
+    if(cHIdx>=0){
+      churns=raw.slice(cHIdx+1).filter(r=>r[1]&&r[1].trim()&&!isNaN(r[1])).map(r=>({
+        data:r[0]||"",id:r[1]||"",mrr:cl(r[3]),metrica:r[5]||"",winback:r[6]||"",mrrWinback:cl(r[8])
+      }));
+      churnTot=churns.filter(e=>e.metrica==="Churn").reduce((s,e)=>s+e.mrr,0);
+      wbTot=churns.filter(e=>e.winback==="Winback").reduce((s,e)=>s+e.mrrWinback,0);
+    }
+
+    document.getElementById("lastUpd").textContent="Atualizado "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+    populateFilters();
+    renderAll();
+  }catch(e){
+    const el=document.getElementById("erEl");
+    el.textContent="⚠ "+e.message+". Verifique se a planilha está pública (qualquer pessoa com o link pode ver).";
+    el.style.display="block";
+  }
+  document.getElementById("ldEl").style.display="none";
+  btn.innerHTML='↻ Atualizar';
+}
+
+function populateFilters(){
+  const ns=[...new Set(partners.map(p=>p.nivel))].filter(Boolean);
+  const ms=[...new Set(partners.map(p=>p.momento))].filter(Boolean);
+  document.getElementById("fNiv").innerHTML='<option value="">Todos os níveis</option>'+ns.map(n=>`<option>${n}</option>`).join("");
+  document.getElementById("fMom").innerHTML='<option value="">Todos os momentos</option>'+ms.map(m=>`<option>${m}</option>`).join("");
+}
+
+function renderAll(){renderD();rc();renderDiag();renderMetas();}
+
+function renderD(){
+  const totMRR=partners.reduce((s,p)=>s+p.mrr,0);
+  const totCli=partners.reduce((s,p)=>s+p.clientes,0);
+  const churnLiq=churnTot-wbTot;
+  const nmPct=pc(nmrrReal,metas.nmrr);
+  const comEnt=partners.filter(p=>p.interview==="Sim").length;
+  const fEnt=partners.filter(p=>p.interview==="Falta agendar").length;
+  const highP=partners.filter(p=>p.potencialParceiro==="High").length;
+  const medP=partners.filter(p=>p.potencialParceiro==="Medium").length;
+  const lowP=partners.filter(p=>p.potencialParceiro==="Low").length;
+  document.getElementById("dSub").textContent=`${partners.length} parceiros · atualizado agora`;
+  document.getElementById("kpis").innerHTML=[
+    {l:"MRR Total",v:fBRL(totMRR),s:`${partners.length} parceiros`,c:"#6366f1"},
+    {l:"NMRR Realizado",v:fBRL(nmrrReal),s:`${nmPct}% da meta`,c:nmPct>=80?"#10b981":nmPct>=50?"#f59e0b":"#ef4444"},
+    {l:"Churn Líquido",v:fBRL(churnLiq),s:`Winback: ${fBRL(wbTot)}`,c:churnLiq>metas.churn?"#ef4444":"#10b981"},
+    {l:"Total Clientes",v:totCli,s:"licenças ativas",c:"#0ea5e9"},
+    {l:"Com Entrevista",v:comEnt,s:`${fEnt} faltam agendar`,c:"#10b981"},
+    {l:"Potencial High",v:highP,s:`${medP} med · ${lowP} low`,c:"#f59e0b"},
+  ].map(k=>`<div class="sc"><div class="slbl">${k.l}</div><div class="sval" style="color:${k.c}">${k.v}</div><div class="ssub">${k.s}</div></div>`).join("");
+
+  document.getElementById("metProg").innerHTML=[
+    {l:"NMRR",m:metas.nmrr,r:nmrrReal,c:"#6366f1",p:"50%",s:`${fBRL(nmrrReal)} / ${fBRL(metas.nmrr)}`},
+    {l:"Churn",m:metas.churn,r:churnLiq,c:"#ef4444",p:"30%",s:`Líquido: ${fBRL(churnLiq)}`},
+    {l:"Engajamento",m:metas.engajamento,r:0,c:"#f59e0b",p:"20%",s:`0 / ${metas.engajamento}`},
+  ].map(m=>{const pv=Math.min(100,pc(m.r,m.m));return`<div style="margin-bottom:13px">
+    <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+      <span style="font-size:13px;color:#e2e8f0;font-weight:500">${m.l} <span style="font-size:11px;color:#475569">· ${m.p}</span></span>
+      <span style="font-size:13px;font-weight:700;color:${m.c};font-family:'DM Mono'">${pv}%</span>
+    </div>
+    <div class="pb"><div class="pf" style="width:${pv}%;background:${m.c}"></div></div>
+    <div style="font-size:11px;color:#475569;margin-top:3px">${m.s}</div>
+  </div>`;}).join("");
+
+  document.getElementById("momEl").innerHTML=Object.entries(MC).map(([m,s])=>{
+    const cnt=partners.filter(p=>p.momento===m).length;
+    return cnt>0?bar(m,cnt,partners.length,s.c):"";
+  }).join("");
+
+  document.getElementById("churnREl").innerHTML=[
+    {l:"Sem risco",keys:["Sem Churn"],c:"#10b981"},
+    {l:"Risco médio",keys:["Menos de 60d s/ Churn","Entre 60d e 90d s/ Churn"],c:"#f59e0b"},
+    {l:"Risco alto",keys:["Entre 90d e 120d s/ Churn","Entre 120d e 180d s/ Churn"],c:"#fb923c"},
+    {l:"Risco crítico",keys:["Acima de 180d s/ Churn"],c:"#ef4444"},
+  ].map(r=>{
+    const cnt=partners.filter(p=>r.keys.includes(p.churnBehavior)).length;
+    return`<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;color:#64748b">
+      <span style="display:flex;align-items:center;gap:6px"><span style="width:6px;height:6px;border-radius:50%;background:${r.c};display:inline-block"></span>${r.l}</span>
+      <span style="color:${r.c};font-weight:700">${cnt}</span></div>`;
+  }).join("");
+
+  document.getElementById("topEl").innerHTML=[...partners].sort((a,b)=>b.mrr-a.mrr).slice(0,7).map(p=>`
+    <div onclick='om(${JSON.stringify(p).replace(/'/g,"&#39;")})' style="display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid #1a1a2e;cursor:pointer;transition:background .15s" onmouseover="this.style.background='#13131c'" onmouseout="this.style.background=''">
+      <div style="width:28px;height:28px;border-radius:7px;background:#1a1a2e;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:${NC[p.nivel]||"#6366f1"};flex-shrink:0">${(p.nivel||"?")[0]}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:500;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.name}</div>
+        <div style="font-size:11px;color:#475569;display:flex;gap:7px;margin-top:1px">
+          <span>${p.clientes} clientes</span>${p.interview?pill(p.interview,IC,true):""}${p.potencialParceiro?pill(p.potencialParceiro,PC,true):""}
+        </div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div style="font-size:13px;font-weight:600;color:#e2e8f0;font-family:'DM Mono'">${fBRL(p.mrr)}</div>
+        ${pill(p.momento,Object.fromEntries(Object.entries(MC).map(([k,v])=>[k,v.c])),true)}
+      </div>
+    </div>`).join("");
+
+  const nc=partners.reduce((a,p)=>{a[p.nivel]=(a[p.nivel]||0)+1;return a;},{});
+  document.getElementById("niveisEl").innerHTML=Object.entries(nc).sort((a,b)=>b[1]-a[1]).map(([n,v])=>
+    `<div class="nrow"><span>${n}</span><span style="color:${NC[n]||"#6366f1"};font-weight:700">${v}</span></div>`
+  ).join("")+`<div class="nrow" style="border-top:1px solid #1a1a2e;margin-top:4px;padding-top:4px;color:#64748b"><span>Total</span><span style="font-weight:700">${partners.length}</span></div>`;
+}
+
+function rc(){
+  const s=(document.getElementById("srch").value||"").toLowerCase();
+  const fn=document.getElementById("fNiv").value;
+  const fm=document.getElementById("fMom").value;
+  const fi=document.getElementById("fInt").value;
+  const f=partners.filter(p=>{
+    const ms=p.name.toLowerCase().includes(s)||String(p.id).includes(s);
+    const mn=!fn||p.nivel===fn;
+    const mm=!fm||p.momento===fm;
+    const mi=!fi||(fi==="__sem"?!p.interview:p.interview===fi);
+    return ms&&mn&&mm&&mi;
+  });
+  document.getElementById("cSub").textContent=`${f.length} de ${partners.length} parceiros`;
+  document.getElementById("ctEl").innerHTML=f.map(p=>`
+    <div class="tr" style="grid-template-columns:1fr 90px 82px 100px 52px 95px 72px 72px" onclick='om(${JSON.stringify(p).replace(/'/g,"&#39;")})'>
+      <div><div style="font-size:13px;font-weight:500;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.name}</div><div style="font-size:11px;color:#475569">ID ${p.id}</div></div>
+      <span>${pill(p.nivel,NC)}</span>
+      <span>${pill(p.momento,Object.fromEntries(Object.entries(MC).map(([k,v])=>[k,v.c])),true)}</span>
+      <span style="text-align:right;font-family:'DM Mono';font-size:13px;color:#e2e8f0">${fBRL(p.mrr)}</span>
+      <span style="text-align:right;font-size:13px;color:#94a3b8">${p.clientes}</span>
+      <div style="display:flex;align-items:center;gap:4px"><div style="width:6px;height:6px;border-radius:50%;background:${CC[p.churnBehavior]||"#475569"};flex-shrink:0"></div><span style="font-size:10px;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(p.churnBehavior||"—").replace(" s/ Churn","")}</span></div>
+      <span>${pill(p.interview||null,IC,true)}</span>
+      <span>${pill(p.potencialParceiro||null,PC,true)}</span>
+    </div>`).join("")||`<div style="padding:36px;text-align:center;color:#475569;font-size:13px">Nenhum parceiro encontrado</div>`;
+}
+
+function renderDiag(){
+  const n=partners.length||1;
+  const comEnt=partners.filter(p=>p.interview==="Sim").length;
+  const fEnt=partners.filter(p=>p.interview==="Falta agendar").length;
+  const semEnt=partners.filter(p=>!p.interview||p.interview==="").length;
+  const highP=partners.filter(p=>p.potencialParceiro==="High").length;
+  const medP=partners.filter(p=>p.potencialParceiro==="Medium").length;
+  const lowP=partners.filter(p=>p.potencialParceiro==="Low").length;
+  document.getElementById("dkpis").innerHTML=[
+    {l:"Entrevista feita",v:comEnt,c:"#10b981"},{l:"Falta agendar",v:fEnt,c:"#f59e0b"},{l:"Sem entrevista",v:semEnt,c:"#ef4444"},
+    {l:"Potencial High",v:highP,c:"#10b981"},{l:"Potencial Medium",v:medP,c:"#f59e0b"},{l:"Potencial Low",v:lowP,c:"#ef4444"},
+  ].map(k=>`<div class="sc"><div class="slbl">${k.l}</div><div class="sval" style="color:${k.c};font-size:26px">${k.v}</div><div class="ssub">${pc(k.v,n)}% da carteira</div><div class="pb" style="margin-top:8px"><div class="pf" style="width:${pc(k.v,n)}%;background:${k.c}"></div></div></div>`).join("");
+
+  document.getElementById("entNivEl").innerHTML=["Especialista","Elite","Referencia","Certificado","Associado"].map(nv=>{
+    const tot=partners.filter(p=>p.nivel===nv).length;if(!tot)return"";
+    const fe=partners.filter(p=>p.nivel===nv&&p.interview==="Sim").length;
+    const fa=partners.filter(p=>p.nivel===nv&&p.interview==="Falta agendar").length;
+    return`<div style="margin-bottom:13px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:12px;color:${NC[nv]||"#94a3b8"};font-weight:600">${nv}</span><span style="font-size:11px;color:#475569">${fe}/${tot}</span></div>
+      <div style="height:8px;border-radius:4px;background:#1e1e2e;overflow:hidden;display:flex">
+        <div style="height:100%;background:#10b981;width:${pc(fe,tot)}%"></div>
+        <div style="height:100%;background:#f59e0b;width:${pc(fa,tot)}%"></div>
+      </div></div>`;
+  }).join("")+`<div style="display:flex;gap:10px;margin-top:6px">${[["Feita","#10b981"],["Falta","#f59e0b"],["Sem","#1e1e2e"]].map(([l,c])=>`<div style="display:flex;align-items:center;gap:4px;font-size:11px;color:#64748b"><div style="width:8px;height:8px;border-radius:2px;background:${c}"></div>${l}</div>`).join("")}</div>`;
+
+  const dm={};
+  partners.forEach(p=>[p.dificuldade1,p.dificuldade2].forEach(d=>{if(d&&d!=="null"&&d!=="")dm[d]=(dm[d]||0)+1;}));
+  const da=Object.entries(dm).sort((a,b)=>b[1]-a[1]);
+  const wd=partners.filter(p=>p.dificuldade1||p.dificuldade2).length||1;
+  document.getElementById("difEl").innerHTML=da.length?da.map(([d,c])=>bar(d,c,wd,DC[d]||"#6366f1")).join(""):`<div style="font-size:13px;color:#475569">Nenhuma dificuldade registrada</div>`;
+
+  const wd2=partners.filter(p=>p.status||p.potencialParceiro||p.dificuldade1||p.interview);
+  document.getElementById("diagCnt").textContent=`${wd2.length} parceiros`;
+  document.getElementById("dtEl").innerHTML=wd2.map(p=>`
+    <div class="tr" style="grid-template-columns:1fr 88px 78px 78px 1fr 1fr" onclick='om(${JSON.stringify(p).replace(/'/g,"&#39;")})'>
+      <div><div style="font-size:13px;font-weight:500;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.name}</div><div style="font-size:11px;color:#475569">${p.nivel}</div></div>
+      <span>${pill(p.interview||null,IC,true)}</span>
+      <span>${pill(p.potencialParceiro||null,PC,true)}</span>
+      <span>${pill(p.status||null,DC,true)}</span>
+      <span>${pill(p.dificuldade1||null,DC,true)}</span>
+      <span>${pill(p.dificuldade2||null,DC,true)}</span>
+    </div>`).join("")||`<div style="padding:28px;text-align:center;color:#475569;font-size:13px">Nenhum diagnóstico registrado ainda</div>`;
+}
+
+function renderMetas(){
+  const churnLiq=churnTot-wbTot;
+  document.getElementById("metCards").innerHTML=[
+    {l:"NMRR",m:metas.nmrr,r:nmrrReal,c:"#6366f1",p:"50%",i:"↑",e:""},
+    {l:"Churn",m:metas.churn,r:churnLiq,c:"#ef4444",p:"30%",i:"↓",e:`Winback: ${fBRL(wbTot)}`},
+    {l:"Engajamento",m:metas.engajamento,r:0,c:"#f59e0b",p:"20%",i:"◉",e:""},
+  ].map(m=>{const pv=Math.min(100,pc(m.r,m.m));const v=m.l==="Engajamento"?`${m.r}/${m.m}`:fBRL(m.r);
+    return`<div class="card" style="padding:22px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:15px">
+        <div><div style="font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.5px">Peso ${m.p}</div><div style="font-size:18px;font-weight:700;color:#f1f5f9;margin-top:3px">${m.l}</div></div>
+        <div style="width:34px;height:34px;border-radius:9px;background:#1a1a2e;display:flex;align-items:center;justify-content:center;font-size:16px;color:${m.c}">${m.i}</div>
+      </div>
+      <div style="font-size:26px;font-weight:700;color:${m.c};font-family:'DM Mono';margin-bottom:3px">${v}</div>
+      <div style="font-size:11px;color:#475569;margin-bottom:12px">Meta: ${m.l==="Engajamento"?m.m:fBRL(m.m)}${m.e?` · ${m.e}`:""}</div>
+      <div class="pb" style="margin-bottom:5px"><div class="pf" style="width:${pv}%;background:${m.c}"></div></div>
+      <div style="font-size:11px;color:#475569">${pv}% atingido</div>
+    </div>`;}).join("");
+
+  const sc=document.getElementById("semCard");
+  if(semanas.length){
+    sc.style.display="block";
+    sc.innerHTML=`<div style="font-size:13px;font-weight:600;color:#94a3b8;margin-bottom:14px">Curva Semanal — NMRR</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px">
+    ${semanas.map(s=>{const pv=pc(s.realizado,s.meta);return`<div style="background:#0d0d14;border:1px solid #1a1a2e;border-radius:10px;padding:13px">
+      <div style="font-size:11px;color:#475569;margin-bottom:3px">${s.semana} <span style="color:#6366f1">${s.peso}</span></div>
+      <div style="font-size:17px;font-weight:700;color:#e2e8f0;font-family:'DM Mono'">${fBRL(s.realizado)}</div>
+      <div style="font-size:11px;color:#475569;margin:3px 0 9px">Meta: ${fBRL(s.meta)}</div>
+      <div class="pb"><div class="pf" style="width:${Math.min(pv,100)}%;background:${pv>=80?"#10b981":pv>=40?"#f59e0b":"#ef4444"}"></div></div>
+    </div>`}).join("")}</div>`;
+  }else sc.style.display="none";
+
+  const vc=document.getElementById("vendCard");
+  if(vendas.length){
+    vc.style.display="block";
+    vc.innerHTML=`<div style="font-size:13px;font-weight:600;color:#94a3b8;margin-bottom:14px">Vendas Realizadas — Maio</div>
+    ${vendas.map(v=>`<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #1a1a2e">
+      <span style="font-size:11px;color:#475569;width:52px;flex-shrink:0;font-family:'DM Mono'">${v.data}</span>
+      <span style="font-size:12px;color:#94a3b8;flex:1">ID ${v.id} · ${v.licencas} lic.</span>
+      ${pill(v.origem||null,{"Recomendação":"#0ea5e9"},true)}
+      <span style="font-size:13px;font-weight:600;color:#e2e8f0;font-family:'DM Mono';width:68px;text-align:right">${fBRL(v.realizado)}</span>
+    </div>`).join("")}
+    <div style="display:flex;justify-content:flex-end;gap:22px;padding:10px 0 0">
+      <span style="font-size:12px;color:#64748b">Total: <strong style="color:#e2e8f0;font-family:'DM Mono'">${fBRL(nmrrReal)}</strong></span>
+      <span style="font-size:12px;color:#64748b">Falta: <strong style="color:#ef4444;font-family:'DM Mono'">${fBRL(Math.max(0,metas.nmrr-nmrrReal))}</strong></span>
+    </div>`;
+  }else vc.style.display="none";
+
+  const cc=document.getElementById("churnCard");
+  if(churns.length){
+    cc.style.display="block";
+    const chL=churnTot-wbTot;
+    cc.innerHTML=`<div style="font-size:13px;font-weight:600;color:#94a3b8;margin-bottom:14px">Eventos de Churn</div>
+    ${churns.map(e=>`<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #1a1a2e">
+      <span style="font-size:11px;color:#475569;width:52px;flex-shrink:0;font-family:'DM Mono'">${e.data}</span>
+      <span style="font-size:12px;color:#94a3b8;flex:1">ID ${e.id}</span>
+      ${e.winback==="Winback"?pill("Winback",{"Winback":"#10b981"},true):""}
+      ${pill("Churn",{"Churn":"#ef4444"},true)}
+      <span style="font-size:13px;font-weight:600;color:#ef4444;font-family:'DM Mono';width:80px;text-align:right">-${fBRL(e.mrr)}</span>
+    </div>`).join("")}
+    <div style="display:flex;justify-content:flex-end;gap:22px;padding:10px 0 0">
+      <span style="font-size:12px;color:#64748b">Churn: <strong style="color:#ef4444;font-family:'DM Mono'">${fBRL(churnTot)}</strong></span>
+      <span style="font-size:12px;color:#64748b">Winback: <strong style="color:#10b981;font-family:'DM Mono'">${fBRL(wbTot)}</strong></span>
+      <span style="font-size:12px;color:#64748b">Líquido: <strong style="color:${chL>0?"#ef4444":"#10b981"};font-family:'DM Mono'">${fBRL(chL)}</strong></span>
+    </div>`;
+  }else cc.style.display="none";
+}
+
+function om(p){
+  if(typeof p==="string")p=JSON.parse(p);
+  document.getElementById("mName").textContent=p.name;
+  document.getElementById("mSub").innerHTML=`${pill(p.nivel,NC,true)} ${pill(p.momento,Object.fromEntries(Object.entries(MC).map(([k,v])=>[k,v.c])),true)} <span style="font-size:11px;color:#475569">ID ${p.id}</span>`;
+  const g=(l,v)=>`<div class="dd"><div class="dl">${l}</div><div class="dv">${v}</div></div>`;
+  document.getElementById("mBody").innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px">
+      ${g("MRR",fBRL(p.mrr))}${g("Clientes",p.clientes)}${g("Ticket Médio",fBRL(p.ticket))}
+      ${g("MRR Rec.",fBRL(p.mrrRec))}${g("Clientes Rec.",p.clientesRec)}${g("Pontos",p.pontos||"—")}
+    </div>
+    <div style="background:#0d0d14;border:1px solid #2d2d4e;border-radius:10px;padding:13px;margin-bottom:13px">
+      <div style="font-size:11px;font-weight:700;color:#94a3b8;margin-bottom:11px;text-transform:uppercase;letter-spacing:.5px">Diagnóstico</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div><div class="dl">Entrevista</div>${pill(p.interview||null,IC)}</div>
+        <div><div class="dl">Status</div>${pill(p.status||null,DC)}</div>
+        <div><div class="dl">Potencial</div>${pill(p.potencialParceiro||null,PC)}</div>
+        <div><div class="dl">Dificuldade 1</div>${pill(p.dificuldade1||null,DC)}</div>
+        <div><div class="dl">Dificuldade 2</div>${pill(p.dificuldade2||null,DC)}</div>
+      </div>
+    </div>
+    <div class="dd" style="margin-bottom:10px"><div class="dl">Comportamento de Churn</div>
+      <div style="display:flex;align-items:center;gap:7px;margin-top:2px"><div style="width:7px;height:7px;border-radius:50%;background:${CC[p.churnBehavior]||"#94a3b8"}"></div><span style="font-size:13px;color:#e2e8f0">${p.churnBehavior||"—"}</span></div>
+    </div>
+    <div class="dd" style="margin-bottom:10px"><div class="dl">Comportamento de Compra</div><div class="dv" style="font-size:12px;margin-top:2px">${p.compraBehavior||"—"}</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:13px">
+      ${g("Última Atividade",p.ultimaAtividade||"—")}${g("Renovação",p.renovacao||"—")}${g("Prev. Churn",p.previsaoChurn||"—")}
+    </div>
+    ${p.email?`<div class="dd" style="margin-bottom:10px"><div class="dl">E-mail</div><div class="dv" style="font-size:12px">${p.email}</div></div>`:""}
+    ${p.sfLink&&p.sfLink!=="null"?`<a href="${p.sfLink}" target="_blank" style="display:block;text-align:center;padding:10px;background:#1a1a2e;color:#6366f1;border-radius:8px;font-size:13px;font-weight:500;margin-top:4px">Abrir no Salesforce ↗</a>`:""}`;
+  document.getElementById("modal").classList.add("open");
+}
+function closeModal(){document.getElementById("modal").classList.remove("open");}
+
+function sv(id,btn){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
+  document.getElementById("v-"+id).classList.add("on");
+  document.querySelectorAll(".nb").forEach(b=>b.classList.remove("on"));
+  if(btn)btn.classList.add("on");
+}
+
+window.onload=loadAll;
+</script>
+</body>
+</html>
